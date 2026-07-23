@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { Command } from "commander";
 import { runInit } from "./commands/init.js";
 import { runSync } from "./commands/sync.js";
@@ -14,6 +17,19 @@ import {
 } from "./commands/mcp.js";
 import { listAgents } from "./core/agents.js";
 
+/** Read the real version from package.json so `agnes --version` cannot drift. */
+function packageVersion(): string {
+  try {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const pkg = JSON.parse(
+      fs.readFileSync(path.join(here, "..", "package.json"), "utf8"),
+    ) as { version?: string };
+    return pkg.version ?? "0.0.0";
+  } catch {
+    return "0.0.0";
+  }
+}
+
 const program = new Command();
 
 program
@@ -21,7 +37,7 @@ program
   .description(
     "Vendor-agnostic agent config: one core (AGENTS.md + skills + MCP), adapters for Claude, Codex, Cursor, Grok, Gemini, …",
   )
-  .version("0.2.0");
+  .version(packageVersion());
 
 program
   .command("init")
@@ -31,19 +47,24 @@ program
     "-a, --adapter <ids...>",
     "adapter ids to enable (default: universal claude-code codex cursor grok gemini-cli)",
   )
-  .option("-m, --method <method>", "symlink | copy", "symlink")
+  .option(
+    "-m, --method <method>",
+    "symlink | copy (default: symlink, or copy on Windows)",
+  )
   .option("-f, --force", "overwrite conflicting adapter targets", false)
   .option("--no-example-skill", "skip hello-agnes example skill")
   .option("--skip-sync", "only write core files, do not sync", false)
+  .option("-n, --dry-run", "print what init would write, change nothing", false)
   .action((opts) => {
-    const method = opts.method === "copy" ? "copy" : "symlink";
     runInit({
       cwd: opts.cwd,
       adapters: opts.adapter,
-      method,
+      // Undefined lets runInit pick the platform default.
+      method: opts.method === "copy" ? "copy" : opts.method === "symlink" ? "symlink" : undefined,
       force: opts.force,
       exampleSkill: opts.exampleSkill,
       skipSync: opts.skipSync,
+      dryRun: opts.dryRun,
     });
   });
 

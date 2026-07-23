@@ -58,7 +58,10 @@ export function runSync(opts: SyncOptions = {}): void {
     );
   }
 
-  ensureAgentsMd(cwd, config);
+  // A dry run must not write. ensureAgentsMd creates AGENTS.md when missing.
+  if (!opts.dryRun) {
+    ensureAgentsMd(cwd, config);
+  }
 
   const agentsMdRel = config.core.agentsMd;
   const skillsRel = config.core.skills;
