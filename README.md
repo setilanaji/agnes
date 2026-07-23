@@ -1,5 +1,9 @@
 # agnes
 
+[![CI](https://github.com/setilanaji/agnes/actions/workflows/ci.yml/badge.svg)](https://github.com/setilanaji/agnes/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/agnes-sync.svg)](https://www.npmjs.com/package/agnes-sync)
+[![license](https://img.shields.io/npm/l/agnes-sync.svg)](LICENSE)
+
 **Vendor-agnostic agent configuration** for the AI coding era.
 
 One **core** source of truth:

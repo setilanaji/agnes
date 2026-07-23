@@ -6,3 +6,10 @@ dist/
 .env.*
 coverage/
 *.log
+
+
+# agnes: vendor skill adapters are symlinks/copies — prefer editing agents/skills
+# Uncomment if you use copy mode and do not want vendor trees in git:
+# .claude/skills/
+# .cursor/skills/
+# .grok/skills/

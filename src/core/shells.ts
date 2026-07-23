@@ -92,7 +92,7 @@ function defaultAgentsMd(config: AgnesConfig): string {
   return `# AGENTS.md
 
 > Ambient project guidance for coding agents (open standard — https://agents.md).
-> Managed with [agnes](https://github.com/example/agnes): edit this file and \`${config.core.skills}/\`, then run \`agnes sync\`.
+> Managed with [agnes](https://github.com/setilanaji/agnes): edit this file and \`${config.core.skills}/\`, then run \`agnes sync\`.
 
 ## Setup
 
