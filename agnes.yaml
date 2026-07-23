@@ -1,0 +1,28 @@
+# agnes — vendor-agnostic agent config
+# Core is the only source of truth. Run `agnes sync` to project into vendor paths.
+# Spec: https://agents.md · https://agentskills.io · https://modelcontextprotocol.io
+
+version: 1
+core:
+  skills: agents/skills
+  agentsMd: AGENTS.md
+  mcp: agents/mcp.json
+adapters:
+  - universal
+  - claude-code
+  - codex
+  - cursor
+  - grok
+  - gemini-cli
+method: symlink
+shells:
+  claude: true
+  gemini: false
+mcp:
+  sync: true
+  targets:
+    - mcp-json
+    - cursor
+    - vscode
+    - grok
+    - codex-fragment
