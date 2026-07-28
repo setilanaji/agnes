@@ -16,6 +16,16 @@ export interface ParsedSkillMd {
   frontmatter: SkillFrontmatter;
   body: string;
   raw: string;
+  /**
+   * Raw, pre-unquote scalar text per field — `metadata.<key>` for nested ones.
+   *
+   * The parser normalizes every scalar to a string, which makes `version: 1.0`
+   * indistinguishable from `version: "1.0"` downstream. The spec requires
+   * `metadata` to be a string→string map, so validation needs the original text
+   * to tell a quoted string from a bare number. Block and quoted-multiline
+   * scalars are always strings and are deliberately not recorded here.
+   */
+  rawScalars: Record<string, string>;
 }
 
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
@@ -23,19 +33,24 @@ const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 export function parseSkillMd(raw: string): ParsedSkillMd {
   const match = raw.match(FRONTMATTER_RE);
   if (!match) {
-    return { frontmatter: {}, body: raw, raw };
+    return { frontmatter: {}, body: raw, raw, rawScalars: {} };
   }
   const yamlBlock = match[1] ?? "";
   const body = match[2] ?? "";
+  const rawScalars: Record<string, string> = {};
   return {
-    frontmatter: parseSimpleYaml(yamlBlock),
+    frontmatter: parseSimpleYaml(yamlBlock, rawScalars),
     body,
     raw,
+    rawScalars,
   };
 }
 
 /** Enough YAML for skill frontmatter; nested maps only one level under metadata. */
-function parseSimpleYaml(text: string): SkillFrontmatter {
+function parseSimpleYaml(
+  text: string,
+  rawScalars: Record<string, string> = {},
+): SkillFrontmatter {
   const result: SkillFrontmatter = {};
   const lines = text.split(/\r?\n/);
   let i = 0;
@@ -57,6 +72,7 @@ function parseSimpleYaml(text: string): SkillFrontmatter {
       const nested = line.match(/^ {2}([A-Za-z0-9_-]+):\s*(.*)$/);
       if (nested) {
         metadata[nested[1]!] = unquote(nested[2] ?? "");
+        rawScalars[`metadata.${nested[1]!}`] = nested[2] ?? "";
         i++;
         continue;
       }
@@ -127,6 +143,7 @@ function parseSimpleYaml(text: string): SkillFrontmatter {
     }
 
     result[key] = unquote(value);
+    rawScalars[key] = value;
     currentKey = key;
     i++;
   }
@@ -156,14 +173,68 @@ export interface SkillValidationIssue {
   message: string;
 }
 
+export interface SkillValidationContext {
+  /** Parent directory name — `name` must match it. */
+  dirName: string;
+  /** Body line count. The spec's bar is lines, not bytes. */
+  bodyLines: number;
+  /** Pre-unquote scalar text from `parseSkillMd`, for type checks. */
+  rawScalars?: Record<string, string>;
+}
+
 const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * The complete set of fields agentskills.io defines. Anything else belongs
+ * under `metadata`, which the spec reserves for client-specific extensions.
+ */
+export const SPEC_FIELDS = [
+  "name",
+  "description",
+  "license",
+  "compatibility",
+  "metadata",
+  "allowed-tools",
+] as const;
+
+/** Spec bar: "Keep your main SKILL.md under 500 lines." */
+const MAX_BODY_LINES = 500;
+const MAX_COMPATIBILITY = 500;
+
+/**
+ * Unquoted YAML scalars that resolve to a non-string type under the 1.2 core
+ * schema. Used to catch `version: 1.0` where the spec requires a string.
+ */
+const NON_STRING_SCALAR_RE =
+  /^(null|Null|NULL|~|true|True|TRUE|false|False|FALSE|[-+]?\d+|[-+]?\d*\.\d+([eE][-+]?\d+)?|[-+]?\.(inf|Inf|INF)|\.(nan|NaN|NAN)|0x[0-9a-fA-F]+|0o[0-7]+)$/;
+
+function isQuoted(s: string): boolean {
+  return (
+    s.length >= 2 &&
+    ((s.startsWith('"') && s.endsWith('"')) ||
+      (s.startsWith("'") && s.endsWith("'")))
+  );
+}
+
+/**
+ * True when raw YAML scalar text would parse as something other than a string.
+ * Empty is treated as a string — `compatibility-empty` covers that case with a
+ * better message.
+ */
+export function rawScalarIsNonString(raw: string | undefined): boolean {
+  if (raw === undefined) return false;
+  const s = raw.trim();
+  if (s === "" || isQuoted(s)) return false;
+  return NON_STRING_SCALAR_RE.test(s);
+}
 
 export function validateSkillFrontmatter(
   frontmatter: SkillFrontmatter,
-  opts: { dirName: string; bodyLength: number },
+  opts: SkillValidationContext,
 ): SkillValidationIssue[] {
   const issues: SkillValidationIssue[] = [];
-  const { dirName, bodyLength } = opts;
+  const { dirName, bodyLines } = opts;
+  const rawScalars = opts.rawScalars ?? {};
 
   if (!frontmatter.name || String(frontmatter.name).trim() === "") {
     issues.push({
@@ -222,12 +293,79 @@ export function validateSkillFrontmatter(
     }
   }
 
-  if (bodyLength > 500 * 80) {
+  // Optional fields. Absent is always fine; present must satisfy the spec.
+
+  if (frontmatter.compatibility !== undefined) {
+    const compat = String(frontmatter.compatibility);
+    if (compat.trim() === "") {
+      issues.push({
+        level: "error",
+        code: "compatibility-empty",
+        message:
+          "compatibility must be 1-500 chars if provided — omit the field instead of leaving it empty",
+      });
+    } else if (compat.length > MAX_COMPATIBILITY) {
+      issues.push({
+        level: "error",
+        code: "compatibility-too-long",
+        message: `compatibility must be ≤${MAX_COMPATIBILITY} chars (got ${compat.length})`,
+      });
+    }
+  }
+
+  for (const field of ["license", "compatibility", "allowed-tools"] as const) {
+    if (frontmatter[field] === undefined) continue;
+    if (
+      typeof frontmatter[field] !== "string" ||
+      rawScalarIsNonString(rawScalars[field])
+    ) {
+      issues.push({
+        level: "error",
+        code: `${field === "allowed-tools" ? "allowed-tools" : field}-type`,
+        message: `${field} must be a string — quote the value if it looks like a number or boolean`,
+      });
+    }
+  }
+
+  if (frontmatter.metadata !== undefined) {
+    const meta = frontmatter.metadata;
+    if (typeof meta !== "object" || meta === null || Array.isArray(meta)) {
+      issues.push({
+        level: "error",
+        code: "metadata-type",
+        message: "metadata must be a map from string keys to string values",
+      });
+    } else {
+      for (const [key, value] of Object.entries(meta)) {
+        if (
+          typeof value !== "string" ||
+          rawScalarIsNonString(rawScalars[`metadata.${key}`])
+        ) {
+          issues.push({
+            level: "error",
+            code: "metadata-type",
+            message: `metadata.${key} must be a string — quote it (e.g. version: "1.0")`,
+          });
+        }
+      }
+    }
+  }
+
+  for (const key of Object.keys(frontmatter)) {
+    if (!(SPEC_FIELDS as readonly string[]).includes(key)) {
+      issues.push({
+        level: "warning",
+        code: "unknown-field",
+        message: `"${key}" is not an Agent Skills field — move it under metadata: to avoid being ignored`,
+      });
+    }
+  }
+
+  if (bodyLines > MAX_BODY_LINES) {
     issues.push({
       level: "warning",
       code: "body-long",
-      message:
-        "SKILL.md body is large — prefer splitting detail into references/ (progressive disclosure)",
+      message: `SKILL.md body is ${bodyLines} lines — keep it under ${MAX_BODY_LINES} and split detail into references/ (progressive disclosure)`,
     });
   }
 

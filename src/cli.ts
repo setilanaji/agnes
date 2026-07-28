@@ -97,8 +97,9 @@ program
   .description("Validate core skills against Agent Skills (agentskills.io) rules")
   .option("-C, --cwd <path>", "project directory", process.cwd())
   .option("--strict", "fail on warnings too", false)
+  .option("--json", "machine-readable output on stdout (for CI)", false)
   .action((opts) => {
-    runValidate({ cwd: opts.cwd, strict: opts.strict });
+    runValidate({ cwd: opts.cwd, strict: opts.strict, json: opts.json });
   });
 
 program

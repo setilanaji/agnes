@@ -100,6 +100,7 @@ agnes sync --no-mcp             # skills only
 agnes mcp sync --strict-secrets # fail if catalog has raw secrets
 agnes import claude-code        # from .claude/skills → agents/skills
 agnes validate --strict
+agnes validate --json           # machine-readable report for CI
 agnes status --global
 ```
 
