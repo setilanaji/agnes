@@ -12,29 +12,21 @@ Current published version: **0.3.1** on npm as `agnes-sync`.
 
 ## Now (next up)
 
-### Phase 3 — Adapter conformance tests
-**Status:** not started.
-**Why:** vendor paths and formats are provisional facts, recorded today as prose
-in `notes` fields in the adapter registry. Nothing detects when a vendor moves.
-**Scope:**
-- A table-driven test per adapter asserting projected paths and file shapes.
-- <TBD: is there any way to check a vendor's *actual* current convention
-  automatically, or is this necessarily manual review on a cadence?>
-
-**Done when:** changing a projected path or file shape in the registry fails a
-test before it ships.
-
----
-
-## Then (release and contribution ergonomics)
-
 ### Phase 4 — Automated release
+**Status:** not started.
 **Why:** releases currently depend on a maintainer's laptop being logged into
 npm. Encoded today in `agents/skills/release-check/SKILL.md` as a manual
 procedure. The 0.3.0 → 0.3.1 dance (republish blocked, patch for metadata)
 made this concrete.
 **Scope:** GitHub Actions release job on tag push, using npm trusted publishing
 or an `NPM_TOKEN` secret.
+
+**Done when:** pushing a version tag publishes to npm without a maintainer
+laptop session, and CI blocks a bad tag the same way `prepublishOnly` does.
+
+---
+
+## Then (contribution ergonomics)
 
 ### Phase 5 — Linting and static analysis
 **Why:** there is no linter or formatter in the repo today — style is maintained
@@ -85,6 +77,24 @@ Candidates, unsequenced:
 ---
 
 ## Done
+
+### Phase 3 — Adapter conformance tests
+**Shipped:** commit pending release; tests in
+[`test/adapter-conformance.test.ts`](../test/adapter-conformance.test.ts).
+**What landed:**
+- Frozen skill-adapter contract table covering every `AGENTS` entry (project /
+  global skill paths, `shellFile`, `readsAgentsMd`) — registry drift fails CI.
+- Frozen MCP target paths and shapes (`mcpServers` JSON, VS Code `servers`,
+  TOML marker blocks) for all five default MCP targets.
+- Integration: `runSync` with every adapter projects a probe skill into each
+  unique `projectSkills` path; shells get agnes markers; `syncMcp` writes the
+  expected document shapes.
+
+**Out of scope (intentional):** scraping live vendor docs. The contract freezes
+*agnes's* projection; when a vendor actually moves, update the table and the
+registry together.
+
+**Verified:** full suite **78** tests / 0 fail (was 63 before this phase).
 
 ### Phase 2 — Deepen `agnes validate`
 **Shipped:** merged to `main` as [PR #4](https://github.com/ketok-id/agnes/pull/4)
