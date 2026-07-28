@@ -1,6 +1,6 @@
 {
   "name": "agnes-sync",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Vendor-agnostic agent config: one core (AGENTS.md + skills + MCP), thin adapters for Claude, Codex, Cursor, Grok, Gemini, and more.",
   "type": "module",
   "author": "Yudha Setyaji (https://github.com/setilanaji)",
