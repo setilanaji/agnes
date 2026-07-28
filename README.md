@@ -202,6 +202,22 @@ npm test
 node dist/cli.js --help
 ```
 
+### Release
+
+Publishing is automated: push a `v*` tag and GitHub Actions runs
+[`.github/workflows/publish.yml`](.github/workflows/publish.yml) (typecheck →
+test → build → `npm publish --provenance`) via [npm trusted
+publishing](https://docs.npmjs.com/trusted-publishers/).
+
+```bash
+npm version patch           # or minor / major
+git push origin main --follow-tags
+```
+
+The tag must match `package.json` (`v0.3.2` ↔ `"0.3.2"`). Full checklist:
+`agents/skills/release-check/`. One-time: configure the Trusted Publisher on
+npm for `ketok-id/agnes` → workflow `publish.yml`.
+
 ## License
 
 MIT

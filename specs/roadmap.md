@@ -12,28 +12,22 @@ Current published version: **0.3.1** on npm as `agnes-sync`.
 
 ## Now (next up)
 
-### Phase 4 — Automated release
-**Status:** not started.
-**Why:** releases currently depend on a maintainer's laptop being logged into
-npm. Encoded today in `agents/skills/release-check/SKILL.md` as a manual
-procedure. The 0.3.0 → 0.3.1 dance (republish blocked, patch for metadata)
-made this concrete.
-**Scope:** GitHub Actions release job on tag push, using npm trusted publishing
-or an `NPM_TOKEN` secret.
-
-**Done when:** pushing a version tag publishes to npm without a maintainer
-laptop session, and CI blocks a bad tag the same way `prepublishOnly` does.
-
----
-
-## Then (contribution ergonomics)
-
 ### Phase 5 — Linting and static analysis
+**Status:** not started.
 **Why:** there is no linter or formatter in the repo today — style is maintained
 by hand and by review. This is fine at one contributor and stops being fine at
 three.
 **Scope:** <TBD: pick one — Biome (single tool, fast, zero-config-ish) or
 ESLint + Prettier (conventional, more moving parts). Add to the CI job.>
+
+**Done when:** `npm run lint` (or equivalent) is in CI and a style/bug class
+that today only shows up in review is caught automatically.
+
+---
+
+## Then
+
+*(empty — pull from Future when sequencing the next foundation phase)*
 
 ---
 
@@ -78,8 +72,27 @@ Candidates, unsequenced:
 
 ## Done
 
+### Phase 4 — Automated release
+**Shipped:** [`.github/workflows/publish.yml`](../.github/workflows/publish.yml);
+release procedure in [`agents/skills/release-check/`](../agents/skills/release-check/).
+**What landed:**
+- Tag-triggered Publish workflow (`v*`) with typecheck, test, build, pack
+  dry-run, and `npm publish --access public --provenance`.
+- Tag ↔ `package.json` version gate (mismatched tags fail before upload).
+- npm trusted publishing via OIDC (`id-token: write`); no laptop `npm login`
+  for the happy path. Optional `NPM_TOKEN` fallback documented in the workflow
+  comments and release-check skill.
+- README + release-check skill updated for the tag-driven flow.
+
+**Maintainer one-time step (outside the repo):** configure Trusted Publisher on
+npm for `ketok-id` / `agnes` / workflow `publish.yml`. Until that is done, the
+workflow will fail at publish with an auth error — pre-publish gates still run.
+
+**Verified:** workflow YAML is in-tree; end-to-end publish verifies on the next
+`npm version` + tag push after the Trusted Publisher is linked.
+
 ### Phase 3 — Adapter conformance tests
-**Shipped:** commit pending release; tests in
+**Shipped:** commit `b652845`; tests in
 [`test/adapter-conformance.test.ts`](../test/adapter-conformance.test.ts).
 **What landed:**
 - Frozen skill-adapter contract table covering every `AGENTS` entry (project /

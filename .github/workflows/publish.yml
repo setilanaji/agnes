@@ -1,0 +1,71 @@
+# Publish agnes-sync to npm when a version tag is pushed.
+# Prefer npm trusted publishing (OIDC) — no long-lived NPM_TOKEN on the laptop.
+#
+# One-time setup on npmjs.com → package → Settings → Trusted Publisher:
+#   Provider: GitHub Actions
+#   Organization/user: ketok-id
+#   Repository: agnes
+#   Workflow: publish.yml
+#   Environment: (leave empty unless you add one)
+#
+# Cut a release:
+#   npm version patch|minor|major   # bumps package.json, commits, tags vX.Y.Z
+#   git push origin main --follow-tags
+#
+# The tag version must match package.json (v0.3.2 ↔ "version": "0.3.2").
+
+name: Publish
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+  id-token: write # OIDC for npm trusted publishing + provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: npm
+
+      # Trusted publishing needs npm ≥ 11.5.1 (bundled with Node may lag).
+      - name: Ensure modern npm
+        run: npm install -g npm@latest
+
+      - run: npm ci
+
+      - name: Tag matches package.json version
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME#v}"
+          PKG="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$PKG" ]; then
+            echo "::error::Tag v${TAG} does not match package.json version ${PKG}"
+            exit 1
+          fi
+          echo "Publishing agnes-sync@${PKG}"
+
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      - name: Inspect package contents
+        run: npm pack --dry-run
+
+      # Do not set NODE_AUTH_TOKEN when using trusted publishing — a stale
+      # token from setup-node can force classic auth and block OIDC.
+      # Fallback: if Trusted Publisher is not configured yet, set repository
+      # secret NPM_TOKEN (Automation token) and uncomment the env block below.
+      - name: Publish to npm
+        run: npm publish --access public --provenance
+        # env:
+        #   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
