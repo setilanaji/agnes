@@ -144,9 +144,9 @@ Candidates, unsequenced:
 ## Done
 
 ### Phase 0 — Dogfood agnes on itself
-**Shipped:** merged to `main` as [PR #1](https://github.com/setilanaji/agnes/pull/1)
+**Shipped:** merged to `main` as [PR #1](https://github.com/ketok-id/agnes/pull/1)
 (commit `ba5e00b`). The specs foundation followed in
-[PR #2](https://github.com/setilanaji/agnes/pull/2) (commit `c9d1dc7`), which
+[PR #2](https://github.com/ketok-id/agnes/pull/2) (commit `c9d1dc7`), which
 created this document.
 **What landed:**
 - `agnes init` run on the agnes repo; real `AGENTS.md` content, not placeholders.

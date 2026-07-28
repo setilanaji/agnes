@@ -1,6 +1,6 @@
 # agnes
 
-[![CI](https://github.com/setilanaji/agnes/actions/workflows/ci.yml/badge.svg)](https://github.com/setilanaji/agnes/actions/workflows/ci.yml)
+[![CI](https://github.com/ketok-id/agnes/actions/workflows/ci.yml/badge.svg)](https://github.com/ketok-id/agnes/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/agnes-sync.svg)](https://www.npmjs.com/package/agnes-sync)
 [![license](https://img.shields.io/npm/l/agnes-sync.svg)](LICENSE)
 

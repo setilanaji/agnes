@@ -1,7 +1,7 @@
 # AGENTS.md
 
 > Ambient project guidance for coding agents (open standard — https://agents.md).
-> Managed with [agnes](https://github.com/setilanaji/agnes): edit this file and `agents/skills/`, then run `agnes sync`.
+> Managed with [agnes](https://github.com/ketok-id/agnes): edit this file and `agents/skills/`, then run `agnes sync`.
 
 agnes keeps one core set of agent config (`AGENTS.md`, `agents/skills/**`, `agents/mcp.json`)
 and projects it into each vendor's discovery path. This repo manages itself with agnes —

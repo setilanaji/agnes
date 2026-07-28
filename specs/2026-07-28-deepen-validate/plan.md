@@ -159,7 +159,7 @@ deliberately not recorded.
 - [x] CI green on Node 20 and 22 — the case-sensitivity assertion is confirmed.
 - [ ] Self-check: run `agnes validate --json` on this repo and on a scratch
       project with deliberately malformed skills.
-- [x] PR to `main` — [#4](https://github.com/setilanaji/agnes/pull/4). Carries
+- [x] PR to `main` — [#4](https://github.com/ketok-id/agnes/pull/4). Carries
       the § 4 blast-radius table; measurement showed no skill newly fails, so
       the anticipated breakage did not materialize.
 - [x] Coordinate with Phase 1 (`harden-init`, PR #3). **The predicted conflict

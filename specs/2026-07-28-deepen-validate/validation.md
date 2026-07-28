@@ -83,7 +83,7 @@ shipped unremarked), but the mechanism is worth stating correctly.
       express. The fix removed the case-folding syscall entirely —
       `entries.includes("SKILL.md")` is an exact comparison against names
       `readdirSync` reports verbatim on both platforms.
-- [x] **Green in CI on Linux** — [run 30326758056](https://github.com/setilanaji/agnes/actions/runs/30326758056)
+- [x] **Green in CI on Linux** — [run 30326758056](https://github.com/ketok-id/agnes/actions/runs/30326758056)
       on PR #4, `ubuntu-latest`, Node 20 and 22. Reasoning is now evidence.
       Verified the *count* as well as the result: 56 tests / 56 pass on Linux,
       identical to local, which rules out the repo's known failure mode of a

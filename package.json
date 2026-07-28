@@ -4,13 +4,13 @@
   "description": "Vendor-agnostic agent config: one core (AGENTS.md + skills + MCP), thin adapters for Claude, Codex, Cursor, Grok, Gemini, and more.",
   "type": "module",
   "author": "Yudha Setyaji (https://github.com/setilanaji)",
-  "homepage": "https://github.com/setilanaji/agnes#readme",
+  "homepage": "https://github.com/ketok-id/agnes#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/setilanaji/agnes.git"
+    "url": "git+https://github.com/ketok-id/agnes.git"
   },
   "bugs": {
-    "url": "https://github.com/setilanaji/agnes/issues"
+    "url": "https://github.com/ketok-id/agnes/issues"
   },
   "bin": {
     "agnes": "dist/cli.js"
