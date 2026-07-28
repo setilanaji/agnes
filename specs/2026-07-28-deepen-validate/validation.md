@@ -83,10 +83,11 @@ shipped unremarked), but the mechanism is worth stating correctly.
       express. The fix removed the case-folding syscall entirely —
       `entries.includes("SKILL.md")` is an exact comparison against names
       `readdirSync` reports verbatim on both platforms.
-- [ ] **Still required: green in CI on Linux.** The reasoning above is sound but
-      it is reasoning, not evidence. `ubuntu-latest` remains the only
-      case-sensitive filesystem in the loop and this row is not closed until CI
-      confirms it.
+- [x] **Green in CI on Linux** — [run 30326758056](https://github.com/setilanaji/agnes/actions/runs/30326758056)
+      on PR #4, `ubuntu-latest`, Node 20 and 22. Reasoning is now evidence.
+      Verified the *count* as well as the result: 56 tests / 56 pass on Linux,
+      identical to local, which rules out the repo's known failure mode of a
+      test glob silently matching nothing under bash.
 
 ## 4. Backwards-compatibility check — MEASURED
 
@@ -161,8 +162,7 @@ corpus.
 - [x] §§ 1, 2, 5, 6 complete.
 - [x] The parser-typing question in `plan.md` § 1.1 resolved and recorded —
       shipped as a real error, no caveat needed.
-- [ ] **§ 3.2 seen green in CI on Linux.** Cannot be closed from a macOS
-      workstation.
+- [x] **§ 3.2 seen green in CI on Linux** — run 30326758056, Node 20 + 22.
 - [x] **§ 4 blast radius** measured: 190 real skills, zero newly failing. Carry
       the table above into the PR description.
 - [ ] Roadmap Phase 2 moved to `## Done` only after publication, per the

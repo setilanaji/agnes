@@ -133,8 +133,8 @@ deliberately not recorded.
       `os.tmpdir()`, following the pattern in `test/init-dryrun.test.ts`.
 - [x] Regression: the 600-line / 5,289-char body from the probe now warns.
 - [x] Regression: a directory containing `skill.md` produces `manifest-case`.
-- [ ] **Still open:** that assertion seen green in CI on Linux. Sound by
-      construction (see `validation.md` § 3) but not yet evidenced.
+- [x] That assertion seen green in CI on Linux — run 30326758056, Node 20 + 22,
+      56/56 on both. See `validation.md` § 3.
 - [x] `--json` contract: stdout parses as JSON; `--json` and human mode produce
       identical exit codes for the same fixture, strict and non-strict.
 - [x] **Test bug caught by two failures —** the `--json` fixtures wrote skills to
@@ -155,13 +155,13 @@ deliberately not recorded.
 
 ## 7. Merge train
 
-- [ ] `npm run typecheck && npm run build && npm test` green locally.
-- [ ] CI green on Node 20 and 22 — required for the case-sensitivity assertion.
+- [x] `npm run typecheck && npm run build && npm test` green locally.
+- [x] CI green on Node 20 and 22 — the case-sensitivity assertion is confirmed.
 - [ ] Self-check: run `agnes validate --json` on this repo and on a scratch
       project with deliberately malformed skills.
-- [ ] PR to `main`. Note in the description that this tightens validation and
-      may fail skill trees that passed before, with the rationale from
-      `requirements.md` § *Decisions*.
+- [x] PR to `main` — [#4](https://github.com/setilanaji/agnes/pull/4). Carries
+      the § 4 blast-radius table; measurement showed no skill newly fails, so
+      the anticipated breakage did not materialize.
 - [ ] Coordinate with Phase 1 (`harden-init`, unmerged): both branches edit
       `specs/roadmap.md`, so whichever lands second will need a trivial conflict
       resolution in that file.
