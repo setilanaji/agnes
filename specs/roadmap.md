@@ -12,37 +12,32 @@ Current published version: **0.2.2** on npm as `agnes-sync`.
 
 ## Now (in flight)
 
-### Phase 0 — Dogfood agnes on itself
-**Status:** in flight on branch `dogfood-agnes-init`, [PR #1](https://github.com/setilanaji/agnes/pull/1), CI green.
-**Why:** the tool that manages agent config did not manage its own. Dogfooding is
-both a credibility signal and the fastest way to surface papercuts.
-**Scope:**
-- `agnes init` on the agnes repo; real `AGENTS.md` content, not placeholders.
-- `agents/skills/release-check/` — the npm release procedure as a portable skill.
-- Fix the placeholder `github.com/example/agnes` URL in generated `AGENTS.md`.
-- README CI / npm / license badges.
-
-**Done when:** PR #1 is merged and `agnes status` on this repo reports all
-adapters wired from core.
-
 ### Phase 1 — Harden `init` against destroying user config
-**Status:** not started. Directly serves the mission's top constraint.
+**Status:** implemented on branch `harden-init` (commit `1b9e6f7`), not yet merged
+or released. Code complete and tested; awaiting PR, merge, and the 0.3.0 publish.
 **Why:** `init` writes ~10 files and 4 symlinks into directories the user may
 already own, with no preview. It is the most destructive command and the least
 guarded — `sync` has `--dry-run` and `init` does not.
 **Scope:**
-- `agnes init --dry-run`, matching `sync`'s existing flag and output shape.
-- Windows: relative symlinks break on clones without developer mode. Detect
+- ✅ `agnes init --dry-run`, matching `sync`'s existing flag and output shape.
+- ✅ Windows: relative symlinks break on clones without developer mode. Detect
   platform and default to `method: copy`, or fail loudly with the fix.
-- Fix the `.gitignore` edit leaving a double blank line.
-- Fix misaligned columns in the `init` "Done" summary.
+- ✅ Fix the `.gitignore` edit leaving a double blank line.
+- ✅ Fix misaligned columns in the `init` "Done" summary.
 
 **Done when:** `agnes init --dry-run` on a dirty project prints every write it
 would make and touches nothing; a Windows clone of a synced repo has working
 vendor paths.
 
+**Verified:** a dry run against a project with a pre-existing `.gitignore` and a
+non-empty `.claude/skills` leaves the tree byte-for-byte unchanged, and the
+subsequent real `init` refuses that `.claude/skills` rather than clobbering it.
+Covered by `test/init-dryrun.test.ts`. The Windows path is unit-tested via
+`defaultMethod("win32")` — it has **not** been exercised on a real Windows clone,
+which is the one part of "Done when" still outstanding.
+
 **Release note:** items 1 and 2 are user-facing behavior changes → **0.3.0**,
-a minor bump, not a patch.
+a minor bump, not a patch. `package.json` still reads 0.2.2.
 
 ---
 
@@ -128,5 +123,22 @@ Candidates, unsequenced:
 
 ## Done
 
-<TBD: shipped phases land here. Empty at scaffold time — Phase 0 moves here once
-PR #1 merges.>
+### Phase 0 — Dogfood agnes on itself
+**Shipped:** merged to `main` as [PR #1](https://github.com/setilanaji/agnes/pull/1)
+(commit `ba5e00b`). The specs foundation followed in
+[PR #2](https://github.com/setilanaji/agnes/pull/2) (commit `c9d1dc7`), which
+created this document.
+**What landed:**
+- `agnes init` run on the agnes repo; real `AGENTS.md` content, not placeholders.
+- `agents/skills/release-check/` — the npm release procedure as a portable skill.
+- Fixed the placeholder `github.com/example/agnes` URL in generated `AGENTS.md`.
+- README CI / npm / license badges.
+
+**Verified:** `agnes sync` on this repo reports all six configured adapters wired
+from core (`.agents`, `.claude`, `.cursor`, `.grok` skill trees are symlinks to
+`agents/skills`), and re-running it is a no-op.
+
+**Papercut surfaced by dogfooding:** `CLAUDE.md` is a generated shell, so project
+guidance has to live in `AGENTS.md` — anything written directly into `CLAUDE.md`
+outside the `agnes:shell` markers survives a normal `sync` but is destroyed by
+`sync --force`. Worth a louder warning in the generated shell text.
