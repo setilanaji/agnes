@@ -17,13 +17,9 @@ time you need to confirm the package is in a shippable state.
 
 Releases are **tag-driven**. Pushing a `v*` tag runs
 [`.github/workflows/publish.yml`](../../../.github/workflows/publish.yml), which
-typechecks, tests, builds, and runs `npm publish` via **npm trusted publishing**
-(OIDC). No maintainer laptop npm session is required for the upload.
-
-> **Provenance:** `npm publish --provenance` only works when the GitHub repo is
-> **public**. This project is private, so the workflow omits provenance. OIDC
-> still authenticates the publisher. Re-enable `--provenance` if the repo is
-> made public.
+typechecks, tests, builds, and runs `npm publish --provenance` via **npm trusted
+publishing** (OIDC). No maintainer laptop npm session is required for the upload.
+Provenance needs a public GitHub source repo (this one is public).
 
 One-time setup (maintainer, on [npmjs.com](https://www.npmjs.com/package/agnes-sync)):
 

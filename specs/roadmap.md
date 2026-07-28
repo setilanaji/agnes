@@ -77,8 +77,7 @@ Candidates, unsequenced:
 release procedure in [`agents/skills/release-check/`](../agents/skills/release-check/).
 **What landed:**
 - Tag-triggered Publish workflow (`v*`) with typecheck, test, build, pack
-  dry-run, and `npm publish --access public` (no `--provenance` while the
-  GitHub repo is private — npm rejects private-source provenance).
+  dry-run, and `npm publish --access public --provenance` (repo is public).
 - Tag ↔ `package.json` version gate (mismatched tags fail before upload).
 - npm trusted publishing via OIDC (`id-token: write`); no laptop `npm login`
   for the happy path. Optional `NPM_TOKEN` fallback documented in the workflow
@@ -88,9 +87,9 @@ release procedure in [`agents/skills/release-check/`](../agents/skills/release-c
 **Maintainer one-time step (outside the repo):** configure Trusted Publisher on
 npm for `ketok-id` / `agnes` / workflow `publish.yml`.
 
-**Verified:** Trusted Publisher accepted OIDC (Sigstore statement was signed);
-first tag run (`v0.3.2`) failed only on provenance+private-repo. Fix: drop
-`--provenance` and re-tag.
+**Verified:** Trusted Publisher accepted OIDC. `v0.3.2` published without
+provenance while the repo was private; `--provenance` restored after the repo
+went public.
 
 ### Phase 3 — Adapter conformance tests
 **Shipped:** commit `b652845`; tests in
