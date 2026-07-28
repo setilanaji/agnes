@@ -6,83 +6,23 @@ on its own. Order matters — later phases assume earlier ones landed.
 > When a phase ships, move it under `## Done` at the bottom. Keep this document
 > a living plan, not an archive.
 
-Current published version: **0.2.2** on npm as `agnes-sync`.
+Current published version: **0.3.1** on npm as `agnes-sync`.
 
 ---
 
-## Now (in flight)
-
-### Phase 1 — Harden `init` against destroying user config
-**Status:** implemented on branch `harden-init` (commit `1b9e6f7`), not yet merged
-or released. Code complete and tested; awaiting PR, merge, and the 0.3.0 publish.
-**Why:** `init` writes ~10 files and 4 symlinks into directories the user may
-already own, with no preview. It is the most destructive command and the least
-guarded — `sync` has `--dry-run` and `init` does not.
-**Scope:**
-- ✅ `agnes init --dry-run`, matching `sync`'s existing flag and output shape.
-- ✅ Windows: relative symlinks break on clones without developer mode. Detect
-  platform and default to `method: copy`, or fail loudly with the fix.
-- ✅ Fix the `.gitignore` edit leaving a double blank line.
-- ✅ Fix misaligned columns in the `init` "Done" summary.
-
-**Done when:** `agnes init --dry-run` on a dirty project prints every write it
-would make and touches nothing; a Windows clone of a synced repo has working
-vendor paths.
-
-**Verified:** a dry run against a project with a pre-existing `.gitignore` and a
-non-empty `.claude/skills` leaves the tree byte-for-byte unchanged, and the
-subsequent real `init` refuses that `.claude/skills` rather than clobbering it.
-Covered by `test/init-dryrun.test.ts`. The Windows path is unit-tested via
-`defaultMethod("win32")` — it has **not** been exercised on a real Windows clone,
-which is the one part of "Done when" still outstanding.
-
-**Release note:** items 1 and 2 are user-facing behavior changes → **0.3.0**,
-a minor bump, not a patch. `package.json` still reads 0.2.2.
-
----
-
-## Next (make the portability promise enforceable)
-
-### Phase 2 — Deepen `agnes validate`
-**Status:** spec written, implementation not started. Branch `deepen-validate`,
-cut from `main`. Spec lives in `specs/2026-07-28-deepen-validate/`.
-**Why:** `validate` currently checks three things — name, description, directory
-match ([src/commands/validate.ts](../src/commands/validate.ts)). That is thin
-against what agentskills.io specifies, and `validate` is the command that turns
-portability from a claim into something CI can enforce.
-**Scope:**
-- Enforce the frontmatter constraints agentskills.io states normatively and
-  agnes ignores today: `compatibility` ≤500 chars, `metadata` string-map typing,
-  `allowed-tools` and `license` typing, and a warning on top-level keys outside
-  the spec's six fields.
-- Fix `body-long`, which measures characters (`500 * 80`) as a proxy for the
-  spec's "under 500 lines". A 600-line body is 5,289 characters and warns
-  nothing today — the proxy is ~8× too permissive.
-- Fix case-sensitive manifest discovery. `discoverSkills` probes
-  `existsSync("SKILL.md")`, which matches `skill.md` on APFS: such a skill
-  validates clean on macOS and is invisible on Linux, while `sync` projects it
-  on both. Report it instead of silently skipping.
-- Warn on body file references that do not resolve, or that nest more than one
-  level deep.
-- Machine-readable output (`--json`) so CI can consume results.
-
-**Severity policy:** spec-normative limits are errors; advisory guidance is a
-warning, escalatable with `--strict`.
-
-**Out of scope:** script executability — the original `<TBD>` listed it, but the
-spec states no permission-bit requirement and the check is meaningless on
-Windows. Revisit if the spec adds one.
-
-**Done when:** a malformed skill that today passes `validate` fails it — and
-reports the same inventory on case-sensitive and case-insensitive filesystems.
+## Now (next up)
 
 ### Phase 3 — Adapter conformance tests
+**Status:** not started.
 **Why:** vendor paths and formats are provisional facts, recorded today as prose
 in `notes` fields in the adapter registry. Nothing detects when a vendor moves.
 **Scope:**
 - A table-driven test per adapter asserting projected paths and file shapes.
 - <TBD: is there any way to check a vendor's *actual* current convention
   automatically, or is this necessarily manual review on a cadence?>
+
+**Done when:** changing a projected path or file shape in the registry fails a
+test before it ships.
 
 ---
 
@@ -91,7 +31,8 @@ in `notes` fields in the adapter registry. Nothing detects when a vendor moves.
 ### Phase 4 — Automated release
 **Why:** releases currently depend on a maintainer's laptop being logged into
 npm. Encoded today in `agents/skills/release-check/SKILL.md` as a manual
-procedure.
+procedure. The 0.3.0 → 0.3.1 dance (republish blocked, patch for metadata)
+made this concrete.
 **Scope:** GitHub Actions release job on tag push, using npm trusted publishing
 or an `NPM_TOKEN` secret.
 
@@ -114,6 +55,8 @@ Candidates, unsequenced:
 - Additional vendor adapters as the ecosystem grows (Windsurf, Zed, Continue, …).
 - `agnes doctor` — diagnose a project whose vendor trees drifted from core.
 - Round-trip fidelity tests for `agnes import`.
+- Real Windows clone smoke for `init` / `method: copy` (Phase 1 left this as
+  unit-tested only via `defaultMethod("win32")`).
 - <TBD: what does 1.0 mean for agnes? Locked adapter registry shape? Stable
   `agnes.yaml` schema? A commitment not to break `agents/` layout? Name the bar.>
 
@@ -143,6 +86,41 @@ Candidates, unsequenced:
 
 ## Done
 
+### Phase 2 — Deepen `agnes validate`
+**Shipped:** merged to `main` as [PR #4](https://github.com/ketok-id/agnes/pull/4)
+(commit `292fbf0`), released in **0.3.0**. Spec:
+[specs/2026-07-28-deepen-validate/](2026-07-28-deepen-validate/).
+**What landed:**
+- Spec-normative frontmatter checks: `compatibility` ≤500 chars, string-typed
+  `metadata` / `license` / `allowed-tools`, warning on top-level keys outside
+  the six spec fields.
+- `body-long` measured in lines (spec: under 500), not a character proxy.
+- Case-sensitive `SKILL.md` discovery — wrong-case manifests report instead of
+  silently skipping on APFS.
+- Body reference checks (missing targets, nesting deeper than one level).
+- Machine-readable `agnes validate --json`; warnings escalatable with `--strict`.
+
+**Verified:** 63 tests pass locally and in CI on Node 20/22; a malformed skill
+that previously passed `validate` now fails with the expected issue codes.
+
+### Phase 1 — Harden `init` against destroying user config
+**Shipped:** merged to `main` as [PR #3](https://github.com/ketok-id/agnes/pull/3)
+(commit `a5c11df`), released in **0.3.0**.
+**What landed:**
+- `agnes init --dry-run`, matching `sync`'s flag and output shape.
+- Windows default: `method: copy` via `defaultMethod("win32")` (relative
+  symlinks break on clones without developer mode).
+- `.gitignore` append uses exactly one blank-line separator; idempotent.
+- Init "Done" summary column alignment.
+
+**Verified:** dry run against a dirty project (pre-existing `.gitignore`,
+non-empty `.claude/skills`) leaves the tree byte-for-byte unchanged; subsequent
+real `init` refuses that skills tree rather than clobbering it
+(`test/init-dryrun.test.ts`).
+
+**Outstanding (carried to Future):** real Windows clone smoke — still unit-tested
+only, not exercised on a Windows machine.
+
 ### Phase 0 — Dogfood agnes on itself
 **Shipped:** merged to `main` as [PR #1](https://github.com/ketok-id/agnes/pull/1)
 (commit `ba5e00b`). The specs foundation followed in
@@ -162,3 +140,10 @@ from core (`.agents`, `.claude`, `.cursor`, `.grok` skill trees are symlinks to
 guidance has to live in `AGENTS.md` — anything written directly into `CLAUDE.md`
 outside the `agnes:shell` markers survives a normal `sync` but is destroyed by
 `sync --force`. Worth a louder warning in the generated shell text.
+
+### Patch — repo home `ketok-id/agnes` (0.3.1)
+**Shipped:** commit `ebea0e7` + version `8e771ef`, published as **0.3.1**.
+**What landed:** package `homepage` / `repository` / `bugs`, README CI badge,
+`AGENTS.md` and default shell template, and historical spec links all point at
+https://github.com/ketok-id/agnes. `0.3.0` remains on npm with the old URLs
+(immutable); install latest for correct metadata.
