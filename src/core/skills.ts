@@ -5,6 +5,7 @@ import {
   validateSkillFrontmatter,
   type SkillValidationIssue,
 } from "./frontmatter.js";
+import { validateReferences } from "./references.js";
 
 export interface SkillPackage {
   name: string;
@@ -12,6 +13,35 @@ export interface SkillPackage {
   skillMdPath: string;
   frontmatter: ReturnType<typeof parseSkillMd>["frontmatter"];
   issues: SkillValidationIssue[];
+}
+
+const MANIFEST = "SKILL.md";
+
+/**
+ * Locate a skill's manifest by exact name.
+ *
+ * `fs.existsSync(dir + "/SKILL.md")` is case-insensitive on APFS and NTFS, so a
+ * directory holding `skill.md` looks valid on macOS and does not exist at all on
+ * Linux — the skill validates clean on one machine and is invisible on the
+ * other, while its files ship to every vendor tree either way. Matching the
+ * directory entry exactly makes the result identical on both, and a
+ * case-variant is reported rather than silently skipped.
+ *
+ * A directory with no case-variant of `SKILL.md` is simply not a skill, and is
+ * skipped as before.
+ */
+function findManifest(dir: string): { name: string; exact: boolean } | null {
+  let entries: string[];
+  try {
+    entries = fs.readdirSync(dir);
+  } catch {
+    return null;
+  }
+  if (entries.includes(MANIFEST)) return { name: MANIFEST, exact: true };
+  const variant = entries.find(
+    (n) => n.toLowerCase() === MANIFEST.toLowerCase(),
+  );
+  return variant ? { name: variant, exact: false } : null;
 }
 
 export function discoverSkills(skillsRoot: string): SkillPackage[] {
@@ -25,15 +55,27 @@ export function discoverSkills(skillsRoot: string): SkillPackage[] {
     if (ent.name.startsWith(".")) continue;
 
     const dir = path.join(skillsRoot, ent.name);
-    const skillMdPath = path.join(dir, "SKILL.md");
-    if (!fs.existsSync(skillMdPath)) continue;
+    const manifest = findManifest(dir);
+    if (!manifest) continue;
 
+    const skillMdPath = path.join(dir, manifest.name);
     const raw = fs.readFileSync(skillMdPath, "utf8");
     const parsed = parseSkillMd(raw);
     const issues = validateSkillFrontmatter(parsed.frontmatter, {
       dirName: ent.name,
-      bodyLength: parsed.body.length,
+      bodyLines: countLines(parsed.body),
+      rawScalars: parsed.rawScalars,
     });
+
+    if (!manifest.exact) {
+      issues.unshift({
+        level: "error",
+        code: "manifest-case",
+        message: `manifest is "${manifest.name}" — the spec requires exactly "${MANIFEST}"; this skill is invisible to agents on case-sensitive filesystems`,
+      });
+    }
+
+    issues.push(...validateReferences(dir, parsed.body));
 
     skills.push({
       name: ent.name,
@@ -45,6 +87,19 @@ export function discoverSkills(skillsRoot: string): SkillPackage[] {
   }
 
   return skills.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Body line count for the spec's "under 500 lines" bar.
+ *
+ * A trailing newline terminates the last line rather than starting a new one,
+ * so "a\n" is one line. Without this, every file ending in a newline — which is
+ * most of them — would count one line too many and trip the bar early.
+ */
+export function countLines(body: string): number {
+  const normalized = body.endsWith("\n") ? body.slice(0, -1) : body;
+  if (normalized === "") return 0;
+  return normalized.split(/\r?\n/).length;
 }
 
 export function skillTemplate(name: string, description: string): string {

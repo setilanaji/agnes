@@ -49,17 +49,37 @@ a minor bump, not a patch.
 ## Next (make the portability promise enforceable)
 
 ### Phase 2 — Deepen `agnes validate`
+**Status:** spec written, implementation not started. Branch `deepen-validate`,
+cut from `main`. Spec lives in `specs/2026-07-28-deepen-validate/`.
 **Why:** `validate` currently checks three things — name, description, directory
 match ([src/commands/validate.ts](../src/commands/validate.ts)). That is thin
 against what agentskills.io specifies, and `validate` is the command that turns
 portability from a claim into something CI can enforce.
 **Scope:**
-- <TBD: enumerate the agentskills.io rules worth enforcing — frontmatter field
-  types, description length bounds, name/slug charset, required-file presence,
-  script executability.>
+- Enforce the frontmatter constraints agentskills.io states normatively and
+  agnes ignores today: `compatibility` ≤500 chars, `metadata` string-map typing,
+  `allowed-tools` and `license` typing, and a warning on top-level keys outside
+  the spec's six fields.
+- Fix `body-long`, which measures characters (`500 * 80`) as a proxy for the
+  spec's "under 500 lines". A 600-line body is 5,289 characters and warns
+  nothing today — the proxy is ~8× too permissive.
+- Fix case-sensitive manifest discovery. `discoverSkills` probes
+  `existsSync("SKILL.md")`, which matches `skill.md` on APFS: such a skill
+  validates clean on macOS and is invisible on Linux, while `sync` projects it
+  on both. Report it instead of silently skipping.
+- Warn on body file references that do not resolve, or that nest more than one
+  level deep.
 - Machine-readable output (`--json`) so CI can consume results.
 
-**Done when:** a malformed skill that today passes `validate` fails it.
+**Severity policy:** spec-normative limits are errors; advisory guidance is a
+warning, escalatable with `--strict`.
+
+**Out of scope:** script executability — the original `<TBD>` listed it, but the
+spec states no permission-bit requirement and the check is meaningless on
+Windows. Revisit if the spec adds one.
+
+**Done when:** a malformed skill that today passes `validate` fails it — and
+reports the same inventory on case-sensitive and case-insensitive filesystems.
 
 ### Phase 3 — Adapter conformance tests
 **Why:** vendor paths and formats are provisional facts, recorded today as prose
