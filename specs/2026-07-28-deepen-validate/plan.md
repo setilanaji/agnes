@@ -162,8 +162,12 @@ deliberately not recorded.
 - [x] PR to `main` — [#4](https://github.com/setilanaji/agnes/pull/4). Carries
       the § 4 blast-radius table; measurement showed no skill newly fails, so
       the anticipated breakage did not materialize.
-- [ ] Coordinate with Phase 1 (`harden-init`, unmerged): both branches edit
-      `specs/roadmap.md`, so whichever lands second will need a trivial conflict
-      resolution in that file.
+- [x] Coordinate with Phase 1 (`harden-init`, PR #3). **The predicted conflict
+      does not exist.** Both branches edit `specs/roadmap.md`, but in
+      non-overlapping regions — Phase 1 touches the Phase 0/1 entries and the
+      Done section, Phase 2 touches only the Phase 2 entry. Verified twice:
+      `git merge-tree` exits 0, and a real `git merge --no-commit` in a throwaway
+      worktree reports zero conflicted files, auto-merging `README.md`,
+      `specs/roadmap.md`, and `src/cli.ts`. Either merge order works.
 - [ ] Move Phase 2 under `## Done` in `specs/roadmap.md` once published — per the
       roadmap's own bar, publication to npm, not merge.
