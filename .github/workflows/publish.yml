@@ -65,7 +65,11 @@ jobs:
       # token from setup-node can force classic auth and block OIDC.
       # Fallback: if Trusted Publisher is not configured yet, set repository
       # secret NPM_TOKEN (Automation token) and uncomment the env block below.
+      #
+      # No --provenance: npm only accepts Sigstore provenance from *public*
+      # GitHub repos. This org repo is private; OIDC trusted publishing still
+      # authenticates the publish. Re-add `--provenance` if/when the repo is public.
       - name: Publish to npm
-        run: npm publish --access public --provenance
+        run: npm publish --access public
         # env:
         #   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

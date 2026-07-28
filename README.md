@@ -206,8 +206,10 @@ node dist/cli.js --help
 
 Publishing is automated: push a `v*` tag and GitHub Actions runs
 [`.github/workflows/publish.yml`](.github/workflows/publish.yml) (typecheck →
-test → build → `npm publish --provenance`) via [npm trusted
+test → build → `npm publish`) via [npm trusted
 publishing](https://docs.npmjs.com/trusted-publishers/).
+(Provenance is omitted while the GitHub repo is private — npm requires a
+public source repo for Sigstore provenance.)
 
 ```bash
 npm version patch           # or minor / major
