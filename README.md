@@ -92,6 +92,7 @@ Then re-run `agnes sync` after skill changes (symlinks usually need no re-sync).
 
 ```bash
 agnes init --adapter claude-code cursor codex --method symlink
+agnes init --dry-run            # print every write, change nothing
 agnes sync --force              # replace non-empty vendor dirs
 agnes sync --dry-run
 agnes sync --global             # also link ~/.claude/skills etc.
@@ -133,7 +134,8 @@ adapters:
   - cursor
   - grok
   - gemini-cli
-method: symlink    # or copy
+method: symlink    # or copy — `agnes init` defaults to copy on Windows,
+                   # since committed symlinks do not survive a Windows clone
 shells:
   claude: true
   gemini: false
